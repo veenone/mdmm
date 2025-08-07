@@ -38,6 +38,18 @@ The tool supports the complete Microsoft .NET ecosystem:
 - **Batch Operations**: Automated bulk downloads and uploads
 - **Configuration Management**: YAML-based settings with sensible defaults
 
+## Recent Improvements (v1.2.0)
+
+### 🔧 **Bug Fixes**
+- **Fixed Installation Extraction**: Resolved "invalid file path: ./" errors during tool installation
+- **Improved Nexus Connectivity**: Enhanced repository connection and asset discovery
+- **Robust Path Handling**: Better handling of zip archive entries with problematic paths
+
+### ⚡ **Enhancements**  
+- **Enhanced Debugging**: Added comprehensive progress tracking and debug output
+- **Better Error Messages**: More descriptive error reporting for troubleshooting
+- **Improved Filtering**: Enhanced tool version filtering and path pattern matching
+
 ## Installation
 
 1. Download the latest release binary for your platform
@@ -75,6 +87,13 @@ Downloads a specific tool version from Nexus repository.
 - **Tool Types**: `dotnet`, `msbuild`, `netframework`, `net`
 - Extracts to local `tools/` directory structure
 - Supports retry logic with progress reporting
+- **v1.2.0**: Enhanced extraction with robust path handling
+
+#### `install --tool <type> --version <version>`
+Downloads and installs a specific tool version from Nexus repository.
+- Same functionality as download command with installation confirmation
+- **v1.2.0**: Fixed extraction issues and improved reliability
+- Provides detailed installation progress and completion status
 
 #### `upload --tool <type> --version <version> --file <zip>`
 Uploads tool packages to Nexus repository.
@@ -85,18 +104,19 @@ Uploads tool packages to Nexus repository.
 Lists available versions in Nexus repository.
 - Queries Nexus REST API for version discovery
 - Displays in user-friendly format
+- **v1.2.0**: Enhanced filtering and connectivity for reliable version retrieval
 
 ### Detection Commands
 
 #### `version`
 Displays application version and build information.
 ```bash
-▶ MS Dev Manager & Migrator (MDMM) v1.0.0
-  • Version: 1.0.0
-  • Build Date: 2025-08-06
+▶ MS Dev Manager & Migrator (MDMM) v1.2.0
+  • Version: 1.2.0
+  • Build Date: 2025-08-07
   • Author: Achmad Fienan Rahardianto
   • Email: veenone@gmail.com
-  • Go Version: go1.21.3
+  • Go Version: go1.24.5
   • Architecture: windows/amd64
 ```
 
@@ -156,12 +176,16 @@ mdmm download --tool msbuild --version 17.8
 mdmm download --tool netframework --version 4.8
 mdmm download --tool net --version 8.0
 
+# Install specific versions (v1.2.0+)
+mdmm install --tool msbuild --version 17.7
+mdmm install --tool net --version 9.0
+
 # Bulk operations with filtering
 mdmm msfetch --filter "17\\..*" --upload
 mdmm netfetch --filter "4\\.[78].*"
 mdmm dotnetfetch --filter "[89]\\..*" --upload
 
-# List available versions
+# List available versions (enhanced in v1.2.0)
 mdmm list --tool msbuild
 mdmm list --tool netframework
 mdmm list --tool net
@@ -289,6 +313,18 @@ mdmm netfetch --filter "4\\.8\\.[0-9]+"
 ✗ MSBuild 17.8 not found locally and download failed
 ```
 *Solution*: Verify preferred_versions in config.yaml and Nexus availability.
+
+**Extraction Errors (Fixed in v1.2.0)**
+```
+✖ Extraction failed: failed to extract ./: invalid file path: ./
+```
+*Solution*: This issue has been resolved in v1.2.0. The tool now properly handles problematic zip archive entries.
+
+**List Command Returns No Results (Fixed in v1.2.0)**
+```
+⏳ Total unique versions found: 0
+```
+*Solution*: This connectivity issue has been resolved in v1.2.0. The tool now properly filters and retrieves versions from Nexus repository.
 
 ### Debug Mode
 

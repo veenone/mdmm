@@ -1,5 +1,17 @@
 # Version History - MS Dev Manager & Migrator (MDMM)
 
+## v1.2.0 (2025-08-07)
+### Added
+- Interactive tool selection and installation feature (`selectinstall` command)
+- User-friendly menu system for selecting MSBuild, .NET, or .NET Framework from Nexus repository
+- Step-by-step installation process with confirmation prompts
+- Automatic version fetching and display from Nexus repository
+
+### Enhanced
+- Improved user experience for tool installation from Nexus repository
+- Better error handling and validation for interactive selections
+- Comprehensive installation feedback with usage instructions
+
 ## v1.1.2 (2025-08-06)
 ### Fixed
 - Unicode character display issues in table functions for better Windows terminal compatibility

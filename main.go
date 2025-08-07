@@ -1,4 +1,4 @@
-﻿package main
+package main
 
 import (
 	"archive/zip"
@@ -27,11 +27,12 @@ import (
 
 // Version information
 const (
-	AppName    = "MS Dev Manager & Migrator (MDMM)"
-	AppVersion = "1.1.2"
-	AppAuthor  = "Achmad Fienan Rahardianto"
-	AppEmail   = "veenone@gmail.com"
-	BuildDate  = "2025-08-06"
+	AppName     = "MS Dev Manager & Migrator (MDMM)"
+	AppCallback = "MDMM"
+	AppVersion  = "1.2.0"
+	AppAuthor   = "Achmad Fienan Rahardianto"
+	AppEmail    = "veenone@gmail.com"
+	BuildDate   = "2025-08-07"
 )
 
 // nexusSearchResponse represents listing from Nexus
@@ -774,9 +775,15 @@ func streamingExtract(data []byte, destDir string) error {
 
 // extractZipFile extracts a single file from a zip archive
 func extractZipFile(file *zip.File, destDir string) error {
+	// Skip problematic entries like "./" or empty names
+	if file.Name == "" || file.Name == "./" || file.Name == "." {
+		return nil // Skip these entries silently
+	}
+
 	// Sanitize file path to prevent directory traversal
 	destPath := filepath.Join(destDir, file.Name)
-	if !strings.HasPrefix(destPath, filepath.Clean(destDir)+string(os.PathSeparator)) {
+	cleanDestDir := filepath.Clean(destDir)
+	if !strings.HasPrefix(filepath.Clean(destPath), cleanDestDir+string(os.PathSeparator)) && filepath.Clean(destPath) != cleanDestDir {
 		return fmt.Errorf("invalid file path: %s", file.Name)
 	}
 
@@ -811,12 +818,16 @@ func extractZipFile(file *zip.File, destDir string) error {
 func main() {
 	ui := NewUI()
 
+	// fmt.Println("DEBUG: Starting main function")
+	// fmt.Printf("DEBUG: Command line args: %v\n", os.Args)
+
 	if len(os.Args) < 2 {
 		usage()
 		os.Exit(1)
 	}
 
 	cmd := os.Args[1]
+	// fmt.Printf("DEBUG: Command is: %s\n", cmd)
 
 	// Handle version and help commands first
 	switch cmd {
@@ -889,6 +900,8 @@ func main() {
 	const configPath = "config.yaml"
 	ensureConfig(configPath)
 	cfg := loadConfig(configPath)
+
+	ui.Progress("Config loaded successfully, processing command: %s", cmd)
 
 	switch cmd {
 	case "build":
@@ -966,9 +979,12 @@ func main() {
 		uploadToNexus(*tool, *version, *file, cfg)
 
 	case "list":
+		ui.Progress("Starting list command...")
 		f := flag.NewFlagSet("list", flag.ExitOnError)
 		tool := f.String("tool", "", "'dotnet', 'msbuild', 'netframework', or 'net'")
 		f.Parse(os.Args[2:])
+
+		ui.Progress("Tool specified: %s", *tool)
 
 		if *tool == "" {
 			ui.Error("--tool flag is required (must be 'dotnet', 'msbuild', 'netframework', or 'net')")
@@ -979,12 +995,15 @@ func main() {
 			os.Exit(1)
 		}
 
+		ui.Progress("Tool validation passed")
 		requireArgs(tool)
+		ui.Progress("Calling listVersions...")
 		versions, err := listVersions(*tool, cfg)
 		if err != nil {
 			ui.Error("Error listing versions: %v", err)
 			os.Exit(1)
 		}
+		ui.Progress("Got %d versions back", len(versions))
 		for _, v := range versions {
 			ui.Bullet(v)
 		}
@@ -1215,11 +1234,11 @@ Examples:
   %s version                         # Show version information
   %s download --tool msbuild --version 17.8
   %s install --tool netframework --version 4.8
-  %s netfetch --filter "4\\.8.*" --upload
+  %s netfetch --filter "4\.8.*" --upload
 
 Author: %s <%s>
-For more information: https://github.com/veenone/ms-dev-manager-migrator
-`, AppName, version, AppName, AppName, AppName, AppName, AppAuthor, AppEmail)
+For more information: https://github.com/veenone/mdmm
+`, AppName, version, AppCallback, AppCallback, AppCallback, AppCallback, AppAuthor, AppEmail)
 }
 
 func requireArgs(args ...*string) {
@@ -1245,20 +1264,32 @@ func doBuild(project string, cfg Config) {
 }
 
 func loadConfig(path string) Config {
+	ui := NewUI()
+	ui.Progress("Loading config from: %s", path)
+
 	data, err := os.ReadFile(path)
 	if err != nil {
+		ui.Error("Failed to read config: %v", err)
 		log.Fatalf("Failed to read config: %v", err)
 	}
+
+	ui.Progress("Config file read successfully, parsing YAML...")
+
 	var cfg Config
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
+		ui.Error("Failed to parse config.yaml: %v", err)
 		log.Fatalf("Failed to parse config.yaml: %v", err)
 	}
 
+	ui.Progress("YAML parsed successfully, validating config...")
+
 	// Validate the configuration
 	if err := validateConfig(cfg); err != nil {
+		ui.Error("Invalid configuration: %v", err)
 		log.Fatalf("Invalid configuration: %v", err)
 	}
 
+	ui.Progress("Config validated successfully")
 	return cfg
 }
 
@@ -2523,30 +2554,65 @@ func uploadToNexus(tool, version, filePath string, cfg Config) {
 }
 
 func listVersions(tool string, cfg Config) ([]string, error) {
-	api := fmt.Sprintf("%s/service/rest/v1/search/assets?repository=%s&path=%s",
-		cfg.Nexus.Host, cfg.Nexus.Repo, tool)
-	req, _ := http.NewRequest("GET", api, nil)
+	ui := NewUI()
+	// Remove the path parameter - we'll filter results instead
+	api := fmt.Sprintf("%s/service/rest/v1/search/assets?repository=%s",
+		cfg.Nexus.Host, cfg.Nexus.Repo)
+
+	ui.Progress("Connecting to Nexus repository: %s", cfg.Nexus.Host)
+	ui.Progress("Searching in repository: %s", cfg.Nexus.Repo)
+	ui.Progress("Looking for tool: %s", tool)
+	ui.Progress("API URL: %s", api)
+
+	req, err := http.NewRequest("GET", api, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %v", err)
+	}
 	req.SetBasicAuth(cfg.Nexus.Username, cfg.Nexus.Password)
+
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to connect to Nexus: %v", err)
 	}
 	defer resp.Body.Close()
+
+	ui.Progress("HTTP Status: %s", resp.Status)
+
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("Nexus returned HTTP %d: %s", resp.StatusCode, resp.Status)
+	}
+
 	var res nexusSearchResponse
 	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to decode response: %v", err)
 	}
+
+	ui.Progress("Found %d items in response", len(res.Items))
+
 	uniq := map[string]bool{}
 	for _, item := range res.Items {
+		ui.Progress("Processing item: %s", item.Path)
+
+		// Filter for items that contain the tool name in their path
+		if !strings.Contains(item.Path, "/"+tool+"/") {
+			ui.Progress("Skipping item - doesn't match tool path pattern: %s", item.Path)
+			continue
+		}
+
 		parts := strings.Split(item.Path, "/")
-		if len(parts) >= 2 {
-			uniq[parts[1]] = true
+		if len(parts) >= 3 { // Expected: /tool/version/filename.zip
+			version := parts[2] // tool is at index 1, version at index 2
+			uniq[version] = true
+			ui.Progress("Found version: %s", version)
 		}
 	}
+
 	list := []string{}
 	for v := range uniq {
 		list = append(list, v)
 	}
+
+	ui.Progress("Total unique versions found: %d", len(list))
 	return list, nil
 }
 
