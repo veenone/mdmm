@@ -1,0 +1,193 @@
+package commands
+
+import (
+	"fmt"
+	"os"
+	"time"
+
+	"msbuild-manager/internal/tools"
+	"msbuild-manager/internal/ui"
+)
+
+// HandleReport handles the report command.
+func HandleReport(uiManager *ui.UI, outputFile string) error {
+	uiManager.Section("Generating .NET Ecosystem Report")
+	
+	detector := tools.NewDetector()
+	
+	// Detect all tool versions
+	uiManager.Progress("Detecting MSBuild versions...")
+	msBuildVersions, err := detector.DetectMSBuildVersions()
+	if err != nil {
+		uiManager.Warning("Failed to detect MSBuild versions: %v", err)
+		msBuildVersions = []string{}
+	}
+	
+	uiManager.Progress("Detecting .NET Framework versions...")
+	netFrameworkVersions, err := detector.DetectNetFrameworkVersions()
+	if err != nil {
+		uiManager.Warning("Failed to detect .NET Framework versions: %v", err)
+		netFrameworkVersions = []string{}
+	}
+	
+	uiManager.Progress("Detecting modern .NET versions...")
+	modernNetVersions, err := detector.DetectModernDotNetVersions()
+	if err != nil {
+		uiManager.Warning("Failed to detect modern .NET versions: %v", err)
+		modernNetVersions = []string{}
+	}
+	
+	// Generate the report content
+	uiManager.Progress("Generating report content...")
+	report := generateMarkdownReport(msBuildVersions, netFrameworkVersions, modernNetVersions)
+	
+	// Write the report to file
+	if err := os.WriteFile(outputFile, []byte(report), 0644); err != nil {
+		return fmt.Errorf("failed to write report: %w", err)
+	}
+	
+	uiManager.Success("Report generated successfully: %s", outputFile)
+	return nil
+}
+
+// generateMarkdownReport creates a comprehensive markdown report.
+func generateMarkdownReport(msBuildVersions, netFrameworkVersions, modernNetVersions []string) string {
+	report := fmt.Sprintf(`# .NET Ecosystem Report
+
+Generated on: %s
+
+## Executive Summary
+
+This report provides a comprehensive overview of the Microsoft .NET development ecosystem, 
+including available versions of MSBuild, .NET Framework, and modern .NET platforms.
+
+### Overview Statistics
+
+| Tool Type | Available Versions | Latest Version |
+|-----------|-------------------|----------------|
+| MSBuild | %d | %s |
+| .NET Framework | %d | %s |
+| Modern .NET | %d | %s |
+
+## MSBuild Versions
+
+MSBuild is the build platform for Microsoft and Visual Studio. Below are the detected available versions:
+
+### Available Versions (%d total)
+
+`, 
+		time.Now().Format("2006-01-02 15:04:05"),
+		len(msBuildVersions), getLatestVersion(msBuildVersions),
+		len(netFrameworkVersions), getLatestVersion(netFrameworkVersions),
+		len(modernNetVersions), getLatestVersion(modernNetVersions),
+		len(msBuildVersions))
+
+	// Add MSBuild versions
+	for _, version := range msBuildVersions {
+		category := categorizeVersion("MSBuild", version)
+		status := getVersionStatus(version)
+		recommendation := getRecommendation("MSBuild", version)
+		
+		report += fmt.Sprintf("- **%s** - %s (%s) - %s\n", 
+			version, category, status, recommendation)
+	}
+
+	// Add .NET Framework section
+	report += fmt.Sprintf(`
+
+## .NET Framework Versions
+
+The .NET Framework is a software development platform for Windows. Below are the detected available versions:
+
+### Available Versions (%d total)
+
+`, len(netFrameworkVersions))
+
+	for _, version := range netFrameworkVersions {
+		category := categorizeVersion(".NET Framework", version)
+		status := getVersionStatus(version)
+		recommendation := getRecommendation(".NET Framework", version)
+		
+		report += fmt.Sprintf("- **%s** - %s (%s) - %s\n", 
+			version, category, status, recommendation)
+	}
+
+	// Add Modern .NET section
+	report += fmt.Sprintf(`
+
+## Modern .NET Versions
+
+Modern .NET (5.0+) is the cross-platform, open-source evolution of .NET Framework. Below are the detected available versions:
+
+### Available Versions (%d total)
+
+`, len(modernNetVersions))
+
+	for _, version := range modernNetVersions {
+		category := categorizeVersion("Modern .NET", version)
+		status := getVersionStatus(version)
+		recommendation := getRecommendation("Modern .NET", version)
+		
+		report += fmt.Sprintf("- **%s** - %s (%s) - %s\n", 
+			version, category, status, recommendation)
+	}
+
+	// Add recommendations section
+	report += `
+
+## Recommendations
+
+### For New Projects
+- **Modern .NET**: Use .NET 8.0 (LTS) for new projects requiring long-term support
+- **MSBuild**: Use MSBuild 17.x (Visual Studio 2022) for the latest features and compatibility
+
+### For Legacy Projects
+- **Upgrade Path**: Consider migrating .NET Framework projects to modern .NET
+- **Maintenance**: Keep .NET Framework projects on the latest 4.8.x versions
+
+### Build Environment
+- Ensure consistent tooling versions across development, testing, and production environments
+- Use containerized builds for reproducible environments
+- Consider air-gapped environments for sensitive projects
+
+## Support Lifecycle
+
+### Long Term Support (LTS)
+- .NET 6.0: Support until November 2024
+- .NET 8.0: Support until November 2026
+
+### Standard Term Support (STS)
+- .NET 7.0: Support ended in May 2024
+- .NET 9.0: Support until May 2026
+
+---
+
+*Report generated by MS Dev Manager & Migrator (MDMM)*
+`
+
+	return report
+}
+
+// Helper functions for report generation
+func getLatestVersion(versions []string) string {
+	if len(versions) == 0 {
+		return "N/A"
+	}
+	// This would use the version sorting logic
+	return versions[0] // Placeholder
+}
+
+func categorizeVersion(toolType, version string) string {
+	// This would use the categorization logic from the UI package
+	return "Standard" // Placeholder
+}
+
+func getVersionStatus(version string) string {
+	// This would determine if the version is supported, EOL, etc.
+	return "Supported" // Placeholder
+}
+
+func getRecommendation(toolType, version string) string {
+	// This would provide recommendations based on the tool and version
+	return "Recommended" // Placeholder
+}

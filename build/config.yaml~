@@ -1,0 +1,23 @@
+nexus:
+    host: http://10.88.2.40
+    repo: msbuild-tools
+    username: admin
+    password: admin
+msbuild:
+    preferred_versions:
+        - "17.8"
+        - "16.11"
+dotnet:
+    preferred_versions:
+        - 6.0.414
+        - 3.1.426
+netframework:
+    preferred_versions:
+        - "4.8"
+        - 4.7.2
+        - 4.6.2
+net:
+    preferred_versions:
+        - "8.0"
+        - "7.0"
+        - "6.0"

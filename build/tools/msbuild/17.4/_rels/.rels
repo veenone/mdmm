@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Type="http://schemas.microsoft.com/packaging/2010/07/manifest" Target="/Microsoft.Build.Runtime.nuspec" Id="R367CE5BB91B62FFA" />
+  <Relationship Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="/package/services/metadata/core-properties/ac7aaff3b0b34e5ab68b5ade23b402ee.psmdcp" Id="R6641793444CD149C" />
+</Relationships>

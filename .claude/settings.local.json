@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go build:*)",
+      "Bash(.mdmm.exe install)",
+      "Bash(./mdmm.exe install)",
+      "Bash(./mdmm.exe install --tool msbuild --version 17.8)",
+      "Bash(./mdmm.exe install --tool msbuild --version 17.7)",
+      "Bash(./mdmm.exe install --tool netframework --version 4.8)",
+      "Bash(./mdmm.exe help)",
+      "Bash(./mdmm.exe self-install)",
+      "Bash(./mdmm.exe setup)",
+      "Bash(\"C:\\Program Files\\MSBuild Manager\\mdmm.exe\" version)",
+      "Bash(mkdir:*)",
+      "Bash(go mod:*)",
+      "Bash(.mdmm-refactored.exe help)",
+      "Bash(./mdmm-refactored.exe help)",
+      "Bash(./mdmm-refactored.exe version)",
+      "Bash(./mdmm-refactored.exe msdetect)",
+      "Bash(./mdmm.exe install:*)",
+      "Bash(./mdmm.exe:*)",
+      "Bash(go test:*)",
+      "Bash(go get:*)",
+      "Bash(.mdmm-enhanced.exe help)",
+      "Bash(./mdmm-enhanced.exe help)",
+      "Bash(./mdmm-enhanced.exe version)",
+      "Bash(./mdmm-enhanced.exe help config)",
+      "Bash(./mdmm-enhanced.exe help onboarding)",
+      "Bash(ren:*)",
+      "Bash(mv:*)",
+      "Bash(rm:*)",
+      "Bash(cat:*)",
+      "Bash(git add:*)"
+    ],
+    "deny": []
+  }
+}

@@ -1,23 +1,31 @@
+download:
+    mode: auto
+    prefer_direct: true
+    retry_count: 3
+    timeout: 300
 nexus:
-    host: http://10.88.2.40:8081
+    host: your-nexus-server.com
     repo: msbuild-tools
-    username: admin
-    password: admin
+    username: your-username
+    password: your-password
+microsoft:
+    user_agent: MSBuild-Manager/1.2.0
+    headers: {}
+    api_timeout: 30
+    max_file_size: 2147483648
 msbuild:
     preferred_versions:
-        - "17.8"
-        - "16.11"
+        - 17.0.0
+        - 16.11.2
 dotnet:
     preferred_versions:
-        - 6.0.414
-        - 3.1.426
+        - 8.0.0
+        - 6.0.0
 netframework:
     preferred_versions:
-        - "4.8"
-        - 4.7.2
-        - 4.6.2
+        - 4.8.1
+        - 4.8.0
 net:
     preferred_versions:
-        - "8.0"
-        - "7.0"
-        - "6.0"
+        - 8.0.0
+        - 6.0.0

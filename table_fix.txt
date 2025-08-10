@@ -1,0 +1,44 @@
+// Fixed table functions with ASCII characters instead of Unicode
+func (ui *UI) TableHeader(columns ...string) {
+	// Print header with color
+	for i, col := range columns {
+		if i > 0 {
+			fmt.Print(ui.Colorize(ColorCyan, " | "))
+		}
+		fmt.Print(ui.Colorize(ColorCyan+ColorBold, fmt.Sprintf("%-20s", col)))
+	}
+	fmt.Println()
+
+	// Print separator line
+	totalWidth := 0
+	for i, col := range columns {
+		if i > 0 {
+			totalWidth += 3 // " | "
+		}
+		colWidth := len(col)
+		if colWidth < 20 {
+			colWidth = 20
+		}
+		totalWidth += colWidth
+	}
+
+	for i := 0; i < totalWidth; i++ {
+		fmt.Print(ui.Colorize(ColorCyan, "-"))
+	}
+	fmt.Println()
+}
+
+// TableRowColored prints a table row with colored columns
+func (ui *UI) TableRowColored(columns []string, colors []string) {
+	for i, col := range columns {
+		if i > 0 {
+			fmt.Print(ui.Colorize(ColorCyan, " | "))
+		}
+		color := ColorWhite
+		if i < len(colors) && colors[i] != "" {
+			color = colors[i]
+		}
+		fmt.Print(ui.Colorize(color, fmt.Sprintf("%-20s", col)))
+	}
+	fmt.Println()
+}

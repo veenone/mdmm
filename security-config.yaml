@@ -1,0 +1,309 @@
+# MSBuild Manager Security Configuration
+# This file contains security settings for the download functionality
+
+# Security Manager Configuration
+security_manager:
+  # Enable comprehensive audit logging
+  enable_audit_logging: true
+  
+  # Enable rate limiting and abuse prevention
+  enable_rate_limiting: true
+  
+  # Enable certificate pinning for Microsoft domains
+  enable_certificate_pinning: true
+  
+  # Enable cryptographic integrity checking
+  enable_integrity_checking: true
+  
+  # Master password for credential encryption (set via environment variable)
+  # master_password: "${MSBUILD_MANAGER_MASTER_PASSWORD}"
+  
+  # Audit log file path
+  audit_log_path: "logs/security-audit.json"
+  
+  # Security enforcement level: "strict", "normal", "permissive"
+  security_level: "strict"
+
+# URL Validation Settings
+url_validation:
+  enabled: true
+  max_url_length: 2048
+  max_path_length: 512
+  
+  # Only HTTPS connections allowed
+  allowed_schemes:
+    - "https"
+  
+  # Whitelisted domains for downloads
+  allowed_hosts:
+    # Microsoft domains
+    - "download.microsoft.com"
+    - "aka.ms"
+    - "dotnetcli.azureedge.net"
+    - "dotnetbuilds.azureedge.net"
+    - "go.microsoft.com"
+    - "www.microsoft.com"
+    - "dotnet.microsoft.com"
+    # Add your Nexus server here if using
+    # - "your-nexus-server.com"
+
+# TLS Security Configuration
+tls_security:
+  # Minimum TLS version (1.2 or 1.3)
+  min_version: "1.2"
+  
+  # Maximum TLS version
+  max_version: "1.3"
+  
+  # Enable certificate pinning
+  enable_certificate_pinning: true
+  
+  # TLS handshake timeout (seconds)
+  handshake_timeout: 10
+  
+  # Response header timeout (seconds)
+  response_header_timeout: 30
+
+# Content Validation Settings
+content_validation:
+  enabled: true
+  
+  # Maximum file size for downloads (bytes) - 2GB
+  max_file_size: 2147483648
+  
+  # Allowed content types
+  allowed_content_types:
+    - "application/zip"
+    - "application/x-zip-compressed"
+    - "application/octet-stream"
+    - "application/x-msdownload"
+    - "application/x-msdos-program"
+    - "application/x-msi"
+    - "binary/octet-stream"
+
+# Path Validation Settings
+path_validation:
+  enabled: true
+  max_path_length: 512
+  max_filename_length: 255
+  
+  # Allowed file extensions
+  allowed_extensions:
+    - ".zip"
+    - ".exe"
+    - ".msi"
+    - ".nupkg"
+    - ".deb"
+    - ".rpm"
+    - ".tar.gz"
+
+# Rate Limiting Configuration
+rate_limiting:
+  enabled: true
+  
+  # Per-client limits
+  requests_per_minute: 60
+  requests_per_hour: 1000
+  requests_per_day: 10000
+  
+  # Global limits
+  global_requests_per_minute: 1000
+  global_requests_per_hour: 10000
+  
+  # Download-specific limits
+  downloads_per_hour: 50
+  max_concurrent_downloads: 5
+  
+  # Bandwidth limits (bytes per hour) - 10GB
+  max_download_size_per_hour: 10737418240
+  
+  # Violation handling
+  violation_threshold: 5
+  ban_duration_minutes: 60
+  
+  # Cleanup settings
+  window_size_minutes: 60
+  cleanup_interval_minutes: 15
+
+# Concurrency Limiting
+concurrency_limiting:
+  enabled: true
+  max_concurrent_per_client: 5
+  max_global_concurrent: 50
+
+# Bandwidth Limiting
+bandwidth_limiting:
+  enabled: true
+  
+  # Per-client bandwidth limits (bytes)
+  max_bytes_per_hour: 5368709120   # 5GB
+  max_bytes_per_day: 53687091200   # 50GB
+  
+  # Window size for bandwidth calculation
+  window_size_hours: 1
+
+# Cryptographic Settings
+cryptographic:
+  # Checksum algorithm: "sha256" or "sha512"
+  checksum_algorithm: "sha256"
+  
+  # Enable file signature verification
+  enable_signature_verification: true
+  
+  # Enable Microsoft Authenticode validation
+  enable_authenticode_validation: true
+
+# Archive Extraction Security
+extraction_security:
+  enabled: true
+  
+  # Maximum files in an archive
+  max_files_per_archive: 10000
+  
+  # Maximum file size in archive (bytes) - 500MB
+  max_file_size_in_archive: 524288000
+  
+  # Maximum total uncompressed size (bytes) - 2GB
+  max_total_uncompressed_size: 2147483648
+  
+  # Blocked file extensions in archives
+  blocked_extensions:
+    - ".bat"
+    - ".cmd"
+    - ".com"
+    - ".pif"
+    - ".scr"
+    - ".vbs"
+    - ".js"
+    - ".jar"
+    - ".ps1"
+
+# Audit Logging Configuration
+audit_logging:
+  enabled: true
+  
+  # Log file settings
+  log_file_path: "logs/security-audit.json"
+  max_file_size_mb: 100
+  retention_days: 30
+  
+  # Buffer settings
+  buffer_size: 100
+  flush_interval_seconds: 30
+  
+  # Console output
+  enable_console_output: false
+  
+  # Minimum log level: "INFO", "WARNING", "ERROR", "CRITICAL"
+  min_log_level: "INFO"
+
+# Cache Security Settings
+cache_security:
+  enabled: true
+  
+  # Cache directory permissions
+  cache_dir_permissions: 0755
+  
+  # Cache file permissions
+  cache_file_permissions: 0644
+  
+  # Maximum cache size (bytes) - 10GB
+  max_cache_size: 10737418240
+  
+  # Cache entry expiration (hours)
+  cache_expiration_hours: 24
+  
+  # Enable checksum validation for cached files
+  validate_cache_checksums: true
+
+# Header Validation Settings
+header_validation:
+  enabled: true
+  max_header_count: 50
+  max_header_value_length: 8192
+  
+  # Blocked headers (security sensitive)
+  blocked_headers:
+    - "x-forwarded-for"
+    - "x-real-ip"
+    - "x-cluster-client-ip"
+
+# Network Security Settings
+network_security:
+  # Connection timeout (seconds)
+  connection_timeout: 30
+  
+  # Read timeout (seconds)
+  read_timeout: 300
+  
+  # Maximum redirects allowed
+  max_redirects: 10
+  
+  # Disable compression to prevent CRIME attacks
+  disable_compression: false
+  
+  # Connection pool settings
+  max_idle_connections: 20
+  max_idle_connections_per_host: 10
+  idle_connection_timeout_seconds: 60
+
+# Monitoring and Alerting
+monitoring:
+  enabled: true
+  
+  # Metrics collection interval (seconds)
+  metrics_interval: 60
+  
+  # Health check settings
+  health_check_enabled: true
+  health_check_interval_seconds: 30
+  
+  # Alert thresholds
+  alert_thresholds:
+    # Security violations per hour
+    security_violations_per_hour: 10
+    
+    # Failed downloads percentage
+    failed_downloads_percentage: 20
+    
+    # Certificate validation failures per hour
+    cert_validation_failures_per_hour: 5
+    
+    # Rate limit violations per hour
+    rate_limit_violations_per_hour: 50
+
+# Development and Testing Settings
+development:
+  # Enable debug logging
+  enable_debug_logging: false
+  
+  # Bypass certain security checks (NEVER use in production)
+  bypass_certificate_validation: false
+  bypass_url_validation: false
+  bypass_rate_limiting: false
+  
+  # Test mode settings
+  test_mode: false
+  mock_downloads: false
+
+# Production Hardening
+production:
+  # Force secure defaults
+  enforce_https_only: true
+  disable_http: true
+  
+  # Strict validation
+  strict_content_type_validation: true
+  strict_path_validation: true
+  strict_header_validation: true
+  
+  # Enhanced monitoring
+  log_all_requests: true
+  log_security_events: true
+  
+  # Performance settings
+  enable_connection_pooling: true
+  enable_keep_alive: true
+  
+  # Security headers
+  add_security_headers: true

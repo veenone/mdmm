@@ -896,6 +896,14 @@ func main() {
 			os.Exit(1)
 		}
 		return
+
+	case "self-install", "setup":
+		err := performSelfInstall()
+		if err != nil {
+			ui.Error(fmt.Sprintf("Self-installation failed: %v", err))
+			os.Exit(1)
+		}
+		return
 	} // For all other commands, load and validate configuration
 	const configPath = "config.yaml"
 	ensureConfig(configPath)
@@ -1208,9 +1216,10 @@ func usage() {
 Usage:
   version   | --version | -v         # Show version information
   help      | --help    | -h         # Show this help message
+  self-install | setup               # Install msbuild-manager to system PATH
   build     --project <path>         # Build a .NET project with automatic tool resolution
-  download  --tool <type> --version <version>  # Download tool from Microsoft/official sources
-  install   --tool <type> --version <version>  # Install tool from Nexus repository
+  download  --tool <type> --version <version>  # Download build tools from Microsoft/official sources
+  install   --tool <type> --version <version>  # Install build tools from Nexus repository
   upload    --tool <type> --version <version> --file <zip>  # Upload tool package to Nexus
   list      --tool <type>            # List available versions in Nexus repository
 
@@ -1232,8 +1241,9 @@ Utility Commands:
 
 Examples:
   %s version                         # Show version information
+  %s self-install                    # Install msbuild-manager to system PATH
   %s download --tool msbuild --version 17.8
-  %s install --tool netframework --version 4.8
+  %s install --tool netframework --version 4.8  # Install .NET Framework 4.8 build tools
   %s netfetch --filter "4\.8.*" --upload
 
 Author: %s <%s>
@@ -3022,4 +3032,137 @@ func getAppVersion() string {
 		return fileVersion
 	}
 	return AppVersion
+}
+
+// performSelfInstall installs msbuild-manager to the system PATH
+func performSelfInstall() error {
+	ui := NewUI()
+	ui.Header("Installing MSBuild Manager (MDMM) to System")
+
+	// Get current executable path
+	execPath, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("failed to get executable path: %v", err)
+	}
+
+	ui.Info("Current executable: %s", execPath)
+
+	// Determine installation directory based on OS
+	var installDir string
+	var addToPath bool = false
+
+	if runtime.GOOS == "windows" {
+		// Try Program Files first, fall back to user directory
+		programFiles := os.Getenv("PROGRAMFILES")
+		if programFiles == "" {
+			programFiles = "C:\\Program Files"
+		}
+		installDir = filepath.Join(programFiles, "MSBuild Manager")
+		
+		// Check if we can write to Program Files
+		testFile := filepath.Join(installDir, "test.tmp")
+		if err := os.MkdirAll(installDir, os.ModePerm); err == nil {
+			if err := os.WriteFile(testFile, []byte("test"), 0644); err == nil {
+				os.Remove(testFile) // cleanup
+				addToPath = true
+				ui.Info("Installing to: %s", installDir)
+			} else {
+				// Fall back to user local directory
+				userProfile := os.Getenv("USERPROFILE")
+				installDir = filepath.Join(userProfile, "AppData", "Local", "MSBuild Manager")
+				ui.Warning("Cannot write to Program Files, installing to: %s", installDir)
+			}
+		}
+	} else {
+		// Unix-like systems
+		if os.Getuid() == 0 {
+			installDir = "/usr/local/bin"
+		} else {
+			homeDir, err := os.UserHomeDir()
+			if err != nil {
+				return fmt.Errorf("failed to get home directory: %v", err)
+			}
+			installDir = filepath.Join(homeDir, ".local", "bin")
+		}
+		addToPath = true
+		ui.Info("Installing to: %s", installDir)
+	}
+
+	// Create installation directory
+	if err := os.MkdirAll(installDir, os.ModePerm); err != nil {
+		return fmt.Errorf("failed to create installation directory: %v", err)
+	}
+
+	// Determine target executable name
+	targetName := "mdmm"
+	if runtime.GOOS == "windows" {
+		targetName = "mdmm.exe"
+	}
+	targetPath := filepath.Join(installDir, targetName)
+
+	ui.Progress("Copying executable to installation directory...")
+
+	// Copy the executable
+	sourceFile, err := os.Open(execPath)
+	if err != nil {
+		return fmt.Errorf("failed to open source executable: %v", err)
+	}
+	defer sourceFile.Close()
+
+	targetFile, err := os.Create(targetPath)
+	if err != nil {
+		return fmt.Errorf("failed to create target executable: %v", err)
+	}
+	defer targetFile.Close()
+
+	if _, err := io.Copy(targetFile, sourceFile); err != nil {
+		return fmt.Errorf("failed to copy executable: %v", err)
+	}
+
+	// Set executable permissions on Unix-like systems
+	if runtime.GOOS != "windows" {
+		if err := os.Chmod(targetPath, 0755); err != nil {
+			return fmt.Errorf("failed to set executable permissions: %v", err)
+		}
+	}
+
+	ui.Success("Successfully installed mdmm to: %s", targetPath)
+
+	// Create or update configuration file in installation directory
+	configPath := filepath.Join(installDir, "config.yaml")
+	if _, err := os.Stat(configPath); os.IsNotExist(err) {
+		ui.Progress("Creating initial configuration file...")
+		if err := generateDefaultConfig(configPath); err != nil {
+			ui.Warning("Failed to create default config: %v", err)
+		} else {
+			ui.Info("Created default configuration: %s", configPath)
+		}
+	}
+
+	// Provide instructions for PATH setup
+	ui.Info("")
+	ui.Info("Installation Complete!")
+	ui.Info("")
+
+	if addToPath {
+		ui.Info("To use mdmm from anywhere, add the installation directory to your PATH:")
+		if runtime.GOOS == "windows" {
+			ui.Bullet("1. Open System Properties > Environment Variables")
+			ui.Bullet("2. Edit the PATH variable")
+			ui.Bullet("3. Add: %s", installDir)
+			ui.Bullet("4. Restart your command prompt")
+		} else {
+			ui.Bullet("Add this to your shell profile (~/.bashrc, ~/.zshrc, etc.):")
+			ui.Bullet("export PATH=\"%s:$PATH\"", installDir)
+			ui.Bullet("Then run: source ~/.bashrc (or your shell profile)")
+		}
+	}
+
+	ui.Info("")
+	ui.Info("You can also run mdmm directly from:")
+	ui.Bullet("%s", targetPath)
+	ui.Info("")
+	ui.Info("Run '%s --help' for usage information", targetName)
+
+	return nil
 }

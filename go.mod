@@ -1,7 +1,9 @@
 module msbuild-manager
 
-go 1.21
+go 1.23.0
 
-require (
-    gopkg.in/yaml.v3 v3.0.1
-)
+toolchain go1.24.5
+
+require gopkg.in/yaml.v3 v3.0.1
+
+require golang.org/x/crypto v0.41.0 // indirect
